@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5c68">
+  <meta name="description" content="可將拍攝時間、GPS 座標、定位精度與地點直接壓印在照片上的網頁版 APP。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="定位相機">
+    <style>
+:root {
+  color-scheme: light;
+  --bg: #eef4f5;
+  --surface: #ffffff;
+  --surface-soft: #f6fafb;
+  --text: #183038;
+  --muted: #62747a;
+  --line: #d8e3e6;
+  --primary: #0b5c68;
+  --primary-dark: #084851;
+  --primary-soft: #dff0f2;
+  --accent: #ef6b4a;
+  --success: #237a55;
+  --warning: #9a5d00;
+  --danger: #b63d3d;
+  --shadow: 0 18px 48px rgba(20, 58, 67, 0.12);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top right, rgba(11, 92, 104, 0.12), transparent 32rem),
+    var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-header,
+.app-shell,
+.app-footer {
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: max(24px, env(safe-area-inset-top)) 0 18px;
+}
+
+.app-header h1,
+.section-heading h2 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.app-header h1 {
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+}
+
+.eyebrow,
+.step-label {
+  margin: 0 0 6px;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 28px;
+}
+
+.notice,
+.camera-card,
+.info-card,
+.result-card,
+.help-card {
+  border: 1px solid rgba(11, 92, 104, 0.1);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.notice {
+  padding: 14px 18px;
+}
+
+.notice-warning {
+  border-color: #f0d4a6;
+  color: #704500;
+  background: #fff8ea;
+}
+
+.camera-card,
+.info-card,
+.result-card {
+  padding: 20px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.section-heading.compact {
+  align-items: flex-start;
+}
+
+.section-heading h2 {
+  font-size: clamp(1.08rem, 2vw, 1.35rem);
+}
+
+.status-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-idle {
+  color: var(--muted);
+  background: #edf2f3;
+}
+
+.status-working {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+.status-success {
+  color: var(--success);
+  background: #e1f3ea;
+}
+
+.status-error {
+  color: var(--danger);
+  background: #fbe8e8;
+}
+
+.camera-stage {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #10272d;
+  aspect-ratio: 4 / 3;
+}
+
+.camera-stage video,
+.camera-stage img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #0d2227;
+}
+
+.camera-stage video.mirror {
+  transform: scaleX(-1);
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: #d9e7e9;
+  text-align: center;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent),
+    #10272d;
+}
+
+.camera-placeholder p,
+.camera-placeholder small {
+  margin: 0;
+}
+
+.placeholder-icon {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.live-stamp {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 3px;
+  padding: 42px 18px 16px;
+  color: #fff;
+  font-size: clamp(0.72rem, 2.2vw, 1rem);
+  line-height: 1.35;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.78) 45%);
+  pointer-events: none;
+}
+
+.live-stamp strong {
+  font-size: 1.08em;
+}
+
+.primary-actions,
+.secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary-actions {
+  margin-top: 16px;
+}
+
+.secondary-actions {
+  margin-top: 10px;
+}
+
+.button {
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 10px 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button:focus-visible {
+  outline: 3px solid rgba(11, 92, 104, 0.3);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.button-primary {
+  color: #fff;
+  background: var(--primary);
+  box-shadow: 0 8px 22px rgba(11, 92, 104, 0.22);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.button-capture {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 8px 22px rgba(239, 107, 74, 0.24);
+}
+
+.capture-dot {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.button-secondary,
+.button-ghost {
+  color: var(--primary-dark);
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+.button-ghost {
+  min-height: 40px;
+  padding: 8px 13px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+}
+
+.location-details {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.location-details div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.location-details div:last-child {
+  border-bottom: 0;
+}
+
+.location-details dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.location-details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.privacy-note,
+.capture-summary {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field,
+.check-field {
+  display: grid;
+  gap: 7px;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: #fff;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+  outline: 3px solid rgba(11, 92, 104, 0.12);
+}
+
+.check-field {
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: var(--surface-soft);
+}
+
+.check-field input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+.result-card {
+  border-color: rgba(35, 122, 85, 0.24);
+  background: linear-gradient(135deg, #fff, #f1faf5);
+}
+
+.result-actions {
+  margin-top: 16px;
+}
+
+.help-card {
+  overflow: hidden;
+}
+
+.help-card details {
+  padding: 0;
+}
+
+.help-card summary {
+  padding: 17px 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.help-content {
+  padding: 0 20px 18px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.help-content p {
+  margin: 0 0 8px;
+}
+
+.toast {
+  position: fixed;
+  z-index: 100;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  max-width: min(420px, calc(100% - 36px));
+  padding: 12px 16px;
+  border-radius: 13px;
+  color: #fff;
+  font-weight: 700;
+  background: rgba(18, 48, 55, 0.95);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0 max(24px, env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 780px) {
+  .app-header,
+  .app-shell,
+  .app-footer {
+    width: min(100% - 20px, 680px);
+  }
+
+  .app-header {
+    align-items: flex-start;
+  }
+
+  .camera-card,
+  .info-card,
+  .result-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .camera-stage {
+    min-height: 240px;
+    border-radius: 15px;
+  }
+
+  .primary-actions .button,
+  .secondary-actions .button,
+  .result-actions .button {
+    flex: 1 1 145px;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .field-wide {
+    grid-column: auto;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+
+  .location-details div {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+
+  </style>
+  <title>現地定位拍照工具</title>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">單檔網頁版 APP</p>
+      <h1>現地定位拍照工具</h1>
+    </div>
+    <button id="installButton" class="button button-ghost" type="button" hidden>安裝 APP</button>
+  </header>
+
+  <main class="app-shell">
+    <section id="securityNotice" class="notice notice-warning" hidden>
+      相機與定位功能必須透過 <strong>HTTPS</strong> 或 <strong>localhost</strong> 開啟。
+    </section>
+
+    <section class="camera-card" aria-labelledby="cameraTitle">
+      <div class="section-heading">
+        <div>
+          <p class="step-label">步驟 1</p>
+          <h2 id="cameraTitle">開啟相機並確認定位</h2>
+        </div>
+        <span id="cameraStatus" class="status-badge status-idle" aria-live="polite">尚未啟動</span>
+      </div>
+
+      <div id="cameraStage" class="camera-stage">
+        <video id="cameraPreview" autoplay muted playsinline></video>
+        <img id="capturedImage" alt="已加上時間與地點的拍攝照片" hidden>
+        <canvas id="captureCanvas" hidden></canvas>
+
+        <div id="cameraPlaceholder" class="camera-placeholder">
+          <div class="placeholder-icon" aria-hidden="true">⌖</div>
+          <p>按下「啟動相機與定位」開始</p>
+          <small>請允許瀏覽器使用相機與位置資訊</small>
+        </div>
+
+        <div id="liveStamp" class="live-stamp" hidden>
+          <strong id="liveUnit">經濟部水利署第十河川分署</strong>
+          <span id="liveTime">拍攝時間：--</span>
+          <span id="livePlace">拍攝地點：等待定位</span>
+          <span id="liveCoordinates">座標：--</span>
+          <span id="liveNote" hidden></span>
+        </div>
+      </div>
+
+      <div class="primary-actions">
+        <button id="startButton" class="button button-primary" type="button">啟動相機與定位</button>
+        <button id="captureButton" class="button button-capture" type="button" disabled>
+          <span class="capture-dot" aria-hidden="true"></span>
+          拍照
+        </button>
+      </div>
+
+      <div class="secondary-actions">
+        <button id="switchCameraButton" class="button button-secondary" type="button" disabled>切換前後鏡頭</button>
+        <button id="refreshLocationButton" class="button button-secondary" type="button">更新定位</button>
+        <button id="fallbackCameraButton" class="button button-secondary" type="button">改用手機相機</button>
+        <input id="fallbackCameraInput" type="file" accept="image/*" capture="environment" hidden>
+      </div>
+    </section>
+
+    <section class="info-grid">
+      <article class="info-card" aria-labelledby="locationTitle">
+        <div class="section-heading compact">
+          <div>
+            <p class="step-label">定位資訊</p>
+            <h2 id="locationTitle">目前位置</h2>
+          </div>
+          <span id="locationStatus" class="status-badge status-idle" aria-live="polite">等待定位</span>
+        </div>
+        <dl class="location-details">
+          <div>
+            <dt>顯示地點</dt>
+            <dd id="locationDisplay">尚未取得</dd>
+          </div>
+          <div>
+            <dt>GPS 座標</dt>
+            <dd id="coordinateDisplay">--</dd>
+          </div>
+          <div>
+            <dt>定位精度</dt>
+            <dd id="accuracyDisplay">--</dd>
+          </div>
+          <div>
+            <dt>更新時間</dt>
+            <dd id="locationTimeDisplay">--</dd>
+          </div>
+        </dl>
+        <p class="privacy-note">
+          照片與座標均在本機處理。只有開啟「查詢地址」時，GPS 座標才會傳送至 OpenStreetMap Nominatim 取得地址；地址資料 © OpenStreetMap contributors。
+        </p>
+      </article>
+
+      <article class="info-card" aria-labelledby="settingsTitle">
+        <div class="section-heading compact">
+          <div>
+            <p class="step-label">照片標記</p>
+            <h2 id="settingsTitle">顯示內容設定</h2>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span>單位名稱</span>
+            <input id="unitNameInput" type="text" value="經濟部水利署第十河川分署" maxlength="60" autocomplete="organization">
+          </label>
+
+          <label class="field">
+            <span>日期格式</span>
+            <select id="dateFormatSelect">
+              <option value="roc" selected>民國年</option>
+              <option value="ad">西元年</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>照片品質</span>
+            <select id="photoQualitySelect">
+              <option value="0.85">標準</option>
+              <option value="0.92" selected>高畫質</option>
+              <option value="1">最高畫質</option>
+            </select>
+          </label>
+
+          <label class="field field-wide">
+            <span>手動地點（填寫後優先顯示）</span>
+            <input id="manualPlaceInput" type="text" placeholder="例如：大漢溪右岸○○堤防" maxlength="100">
+          </label>
+
+          <label class="field field-wide">
+            <span>備註</span>
+            <textarea id="noteInput" rows="2" placeholder="例如：汛前巡查、施工前現況" maxlength="160"></textarea>
+          </label>
+
+          <label class="check-field">
+            <input id="reverseGeocodeCheckbox" type="checkbox">
+            <span>查詢地址（需連網）</span>
+          </label>
+
+          <label class="check-field">
+            <input id="includeCoordinatesCheckbox" type="checkbox" checked>
+            <span>照片顯示 GPS 座標</span>
+          </label>
+
+          <label class="check-field">
+            <input id="includeAccuracyCheckbox" type="checkbox" checked>
+            <span>照片顯示定位精度</span>
+          </label>
+        </div>
+      </article>
+    </section>
+
+    <section id="resultCard" class="result-card" aria-labelledby="resultTitle" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="step-label">步驟 2</p>
+          <h2 id="resultTitle">保存已加註資訊的照片</h2>
+        </div>
+        <span class="status-badge status-success">已完成</span>
+      </div>
+      <p id="captureSummary" class="capture-summary"></p>
+      <div class="primary-actions result-actions">
+        <button id="downloadButton" class="button button-primary" type="button">下載照片</button>
+        <button id="shareButton" class="button button-secondary" type="button" hidden>分享照片</button>
+        <button id="retakeButton" class="button button-secondary" type="button">繼續拍照</button>
+      </div>
+    </section>
+
+    <section class="help-card">
+      <details>
+        <summary>使用與權限說明</summary>
+        <div class="help-content">
+          <p>第一次使用時，瀏覽器會詢問相機與位置權限，請選擇允許。定位品質會受室內環境、GPS 訊號與手機省電設定影響。</p>
+          <p>若瀏覽器無法直接開啟相機，可使用「改用手機相機」；拍完或選取照片後，工具仍會把當下時間與位置壓印在照片上。</p>
+          <p>照片下載後，時間與地點已成為影像內容的一部分，不需要另外安裝看圖軟體。</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="app-footer">
+    <span>現地定位拍照工具</span>
+    <span id="appVersion">v1.0.0</span>
+  </footer>
+
+  <script>
+'use strict';
+
+const APP_VERSION = '1.0.0';
+const SETTINGS_KEY = 'location-camera-settings-v1';
+const ADDRESS_MIN_INTERVAL_MS = 5000;
+const ADDRESS_REFRESH_DISTANCE_METERS = 50;
+
+const elements = {
+  securityNotice: document.getElementById('securityNotice'),
+  installButton: document.getElementById('installButton'),
+  startButton: document.getElementById('startButton'),
+  captureButton: document.getElementById('captureButton'),
+  switchCameraButton: document.getElementById('switchCameraButton'),
+  refreshLocationButton: document.getElementById('refreshLocationButton'),
+  fallbackCameraButton: document.getElementById('fallbackCameraButton'),
+  fallbackCameraInput: document.getElementById('fallbackCameraInput'),
+  cameraStatus: document.getElementById('cameraStatus'),
+  cameraStage: document.getElementById('cameraStage'),
+  cameraPreview: document.getElementById('cameraPreview'),
+  cameraPlaceholder: document.getElementById('cameraPlaceholder'),
+  capturedImage: document.getElementById('capturedImage'),
+  captureCanvas: document.getElementById('captureCanvas'),
+  liveStamp: document.getElementById('liveStamp'),
+  liveUnit: document.getElementById('liveUnit'),
+  liveTime: document.getElementById('liveTime'),
+  livePlace: document.getElementById('livePlace'),
+  liveCoordinates: document.getElementById('liveCoordinates'),
+  liveNote: document.getElementById('liveNote'),
+  locationStatus: document.getElementById('locationStatus'),
+  locationDisplay: document.getElementById('locationDisplay'),
+  coordinateDisplay: document.getElementById('coordinateDisplay'),
+  accuracyDisplay: document.getElementById('accuracyDisplay'),
+  locationTimeDisplay: document.getElementById('locationTimeDisplay'),
+  unitNameInput: document.getElementById('unitNameInput'),
+  dateFormatSelect: document.getElementById('dateFormatSelect'),
+  photoQualitySelect: document.getElementById('photoQualitySelect'),
+  manualPlaceInput: document.getElementById('manualPlaceInput'),
+  noteInput: document.getElementById('noteInput'),
+  reverseGeocodeCheckbox: document.getElementById('reverseGeocodeCheckbox'),
+  includeCoordinatesCheckbox: document.getElementById('includeCoordinatesCheckbox'),
+  includeAccuracyCheckbox: document.getElementById('includeAccuracyCheckbox'),
+  resultCard: document.getElementById('resultCard'),
+  captureSummary: document.getElementById('captureSummary'),
+  downloadButton: document.getElementById('downloadButton'),
+  shareButton: document.getElementById('shareButton'),
+  retakeButton: document.getElementById('retakeButton'),
+  toast: document.getElementById('toast'),
+  appVersion: document.getElementById('appVersion')
+};
+
+const state = {
+  stream: null,
+  facingMode: 'environment',
+  position: null,
+  positionUpdatedAt: null,
+  address: '',
+  addressCoordinates: null,
+  lastAddressRequestAt: 0,
+  addressAbortController: null,
+  watchId: null,
+  capturedBlob: null,
+  capturedObjectUrl: '',
+  capturedAt: null,
+  deferredInstallPrompt: null,
+  toastTimer: null
+};
+
+function setStatus(element, text, kind = 'idle') {
+  element.textContent = text;
+  element.className = `status-badge status-${kind}`;
+}
+
+function showToast(message, duration = 3200) {
+  window.clearTimeout(state.toastTimer);
+  elements.toast.textContent = message;
+  elements.toast.hidden = false;
+  state.toastTimer = window.setTimeout(() => {
+    elements.toast.hidden = true;
+  }, duration);
+}
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+function formatDateTime(date, mode = elements.dateFormatSelect.value, includeSeconds = true) {
+  const year = mode === 'roc' ? date.getFullYear() - 1911 : date.getFullYear();
+  const yearLabel = mode === 'roc' ? `民國${year}年` : `${year}年`;
+  const seconds = includeSeconds ? `:${pad(date.getSeconds())}` : '';
+  return `${yearLabel}${pad(date.getMonth() + 1)}月${pad(date.getDate())}日 ${pad(date.getHours())}:${pad(date.getMinutes())}${seconds}`;
+}
+
+function formatFileDate(date) {
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+}
+
+function getCoordinatesText(position = state.position) {
+  if (!position) return '尚未取得';
+  const { latitude, longitude } = position.coords;
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+}
+
+function getPlaceText() {
+  const manualPlace = elements.manualPlaceInput.value.trim();
+  if (manualPlace) return manualPlace;
+  if (state.address) return state.address;
+  if (state.position) return `GPS ${getCoordinatesText()}`;
+  return '尚未取得定位';
+}
+
+function getAccuracyText(position = state.position) {
+  if (!position || !Number.isFinite(position.coords.accuracy)) return '無資料';
+  return `±${Math.round(position.coords.accuracy)} 公尺`;
+}
+
+function updateLiveStamp() {
+  const now = new Date();
+  const unitName = elements.unitNameInput.value.trim();
+  const note = elements.noteInput.value.trim();
+
+  elements.liveUnit.textContent = unitName;
+  elements.liveUnit.hidden = !unitName;
+  elements.liveTime.textContent = `拍攝時間：${formatDateTime(now)}`;
+  elements.livePlace.textContent = `拍攝地點：${getPlaceText()}`;
+
+  if (elements.includeCoordinatesCheckbox.checked) {
+    const accuracySuffix = elements.includeAccuracyCheckbox.checked && state.position
+      ? `（精度 ${getAccuracyText()}）`
+      : '';
+    elements.liveCoordinates.textContent = `座標：${getCoordinatesText()}${accuracySuffix}`;
+    elements.liveCoordinates.hidden = false;
+  } else {
+    elements.liveCoordinates.hidden = true;
+  }
+
+  elements.liveNote.textContent = note ? `備註：${note}` : '';
+  elements.liveNote.hidden = !note;
+}
+
+function updateLocationPanel() {
+  elements.locationDisplay.textContent = getPlaceText();
+  elements.coordinateDisplay.textContent = getCoordinatesText();
+  elements.accuracyDisplay.textContent = getAccuracyText();
+  elements.locationTimeDisplay.textContent = state.positionUpdatedAt
+    ? formatDateTime(state.positionUpdatedAt, 'ad')
+    : '--';
+  updateLiveStamp();
+}
+
+function saveSettings() {
+  const settings = {
+    unitName: elements.unitNameInput.value,
+    dateFormat: elements.dateFormatSelect.value,
+    photoQuality: elements.photoQualitySelect.value,
+    manualPlace: elements.manualPlaceInput.value,
+    note: elements.noteInput.value,
+    reverseGeocode: elements.reverseGeocodeCheckbox.checked,
+    includeCoordinates: elements.includeCoordinatesCheckbox.checked,
+    includeAccuracy: elements.includeAccuracyCheckbox.checked
+  };
+
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (error) {
+    console.warn('設定儲存失敗：', error);
+  }
+}
+
+function loadSettings() {
+  try {
+    const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (typeof settings.unitName === 'string') elements.unitNameInput.value = settings.unitName;
+    if (settings.dateFormat) elements.dateFormatSelect.value = settings.dateFormat;
+    if (settings.photoQuality) elements.photoQualitySelect.value = settings.photoQuality;
+    if (typeof settings.manualPlace === 'string') elements.manualPlaceInput.value = settings.manualPlace;
+    if (typeof settings.note === 'string') elements.noteInput.value = settings.note;
+    if (typeof settings.reverseGeocode === 'boolean') elements.reverseGeocodeCheckbox.checked = settings.reverseGeocode;
+    if (typeof settings.includeCoordinates === 'boolean') elements.includeCoordinatesCheckbox.checked = settings.includeCoordinates;
+    if (typeof settings.includeAccuracy === 'boolean') elements.includeAccuracyCheckbox.checked = settings.includeAccuracy;
+  } catch (error) {
+    console.warn('設定讀取失敗：', error);
+  }
+}
+
+function stopCamera() {
+  if (state.stream) {
+    state.stream.getTracks().forEach((track) => track.stop());
+    state.stream = null;
+  }
+  elements.cameraPreview.srcObject = null;
+}
+
+async function startCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setStatus(elements.cameraStatus, '不支援相機 API', 'error');
+    throw new Error('此瀏覽器不支援網頁相機功能，請使用「改用手機相機」。');
+  }
+
+  setStatus(elements.cameraStatus, '開啟中', 'working');
+  stopCamera();
+
+  const preferredConstraints = {
+    audio: false,
+    video: {
+      facingMode: { ideal: state.facingMode },
+      width: { ideal: 1920 },
+      height: { ideal: 1080 }
+    }
+  };
+
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia(preferredConstraints);
+  } catch (preferredError) {
+    console.warn('偏好相機開啟失敗，改用預設相機：', preferredError);
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
+
+  elements.cameraPreview.srcObject = state.stream;
+  elements.cameraPreview.classList.toggle('mirror', state.facingMode === 'user');
+  await elements.cameraPreview.play();
+
+  if (!elements.cameraPreview.videoWidth) {
+    await new Promise((resolve) => {
+      elements.cameraPreview.addEventListener('loadedmetadata', resolve, { once: true });
+    });
+  }
+
+  showPreviewMode();
+  elements.captureButton.disabled = false;
+  elements.switchCameraButton.disabled = false;
+  elements.startButton.textContent = '重新啟動相機與定位';
+  setStatus(elements.cameraStatus, '相機已開啟', 'success');
+}
+
+function showPreviewMode() {
+  elements.cameraPlaceholder.hidden = true;
+  elements.cameraPreview.hidden = false;
+  elements.capturedImage.hidden = true;
+  elements.liveStamp.hidden = false;
+  elements.resultCard.hidden = true;
+}
+
+function showCapturedMode() {
+  elements.cameraPlaceholder.hidden = true;
+  elements.cameraPreview.hidden = true;
+  elements.capturedImage.hidden = false;
+  elements.liveStamp.hidden = true;
+  elements.resultCard.hidden = false;
+  elements.resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function startLocationWatch() {
+  if (!navigator.geolocation || state.watchId !== null) return;
+
+  state.watchId = navigator.geolocation.watchPosition(
+    (position) => handlePositionSuccess(position, false),
+    (error) => handlePositionError(error, false),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
+  );
+}
+
+function requestLocation({ announce = true, forceAddress = false } = {}) {
+  if (!navigator.geolocation) {
+    setStatus(elements.locationStatus, '不支援定位', 'error');
+    showToast('此瀏覽器不支援 GPS 定位，請填寫手動地點。');
+    return Promise.reject(new Error('Geolocation API unavailable'));
+  }
+
+  setStatus(elements.locationStatus, '定位中', 'working');
+
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        await handlePositionSuccess(position, forceAddress);
+        startLocationWatch();
+        if (announce) showToast('定位已更新。');
+        resolve(position);
+      },
+      (error) => {
+        handlePositionError(error, true);
+        reject(error);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  });
+}
+
+async function handlePositionSuccess(position, forceAddress) {
+  state.position = position;
+  state.positionUpdatedAt = new Date(position.timestamp || Date.now());
+  setStatus(elements.locationStatus, `已定位 ${getAccuracyText(position)}`, 'success');
+  updateLocationPanel();
+
+  if (elements.reverseGeocodeCheckbox.checked) {
+    try {
+      await reverseGeocode(position, forceAddress);
+    } catch (error) {
+      console.warn('地址查詢失敗：', error);
+    }
+  }
+}
+
+function handlePositionError(error, announce) {
+  const messages = {
+    1: '定位權限遭拒，請允許位置權限或填寫手動地點。',
+    2: '目前無法取得位置，請移到訊號較佳處再試。',
+    3: '定位逾時，請重新更新定位。'
+  };
+  const message = messages[error.code] || '定位失敗，請重新嘗試。';
+  setStatus(elements.locationStatus, '定位失敗', 'error');
+  if (announce) showToast(message, 4500);
+}
+
+function toRadians(degrees) {
+  return degrees * Math.PI / 180;
+}
+
+function distanceMeters(a, b) {
+  const earthRadius = 6371000;
+  const lat1 = toRadians(a.latitude);
+  const lat2 = toRadians(b.latitude);
+  const deltaLat = toRadians(b.latitude - a.latitude);
+  const deltaLon = toRadians(b.longitude - a.longitude);
+  const sinLat = Math.sin(deltaLat / 2);
+  const sinLon = Math.sin(deltaLon / 2);
+  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLon * sinLon;
+  return earthRadius * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function buildAddress(data) {
+  const address = data.address || {};
+  const parts = [
+    address.state,
+    address.county,
+    address.city,
+    address.town,
+    address.city_district,
+    address.district,
+    address.suburb,
+    address.village,
+    address.neighbourhood,
+    address.road,
+    address.house_number
+  ].filter(Boolean);
+
+  const uniqueParts = parts.filter((part, index) => parts.indexOf(part) === index);
+  return uniqueParts.join('') || data.display_name || '';
+}
+
+async function reverseGeocode(position, force = false) {
+  if (!navigator.onLine) {
+    throw new Error('Offline');
+  }
+
+  const now = Date.now();
+  const coords = {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude
+  };
+  const movedEnough = !state.addressCoordinates || distanceMeters(state.addressCoordinates, coords) >= ADDRESS_REFRESH_DISTANCE_METERS;
+  const intervalPassed = now - state.lastAddressRequestAt >= ADDRESS_MIN_INTERVAL_MS;
+
+  if (!force && state.address && !movedEnough) return state.address;
+  if (!force && !intervalPassed) return state.address;
+
+  state.lastAddressRequestAt = now;
+  state.addressAbortController?.abort();
+  state.addressAbortController = new AbortController();
+  setStatus(elements.locationStatus, '查詢地址中', 'working');
+
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('lat', String(coords.latitude));
+  url.searchParams.set('lon', String(coords.longitude));
+  url.searchParams.set('zoom', '18');
+  url.searchParams.set('addressdetails', '1');
+  url.searchParams.set('accept-language', 'zh-TW');
+
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    signal: state.addressAbortController.signal
+  });
+
+  if (!response.ok) {
+    throw new Error(`Address lookup failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+  state.address = buildAddress(data);
+  state.addressCoordinates = coords;
+  setStatus(elements.locationStatus, `已定位 ${getAccuracyText(position)}`, 'success');
+  updateLocationPanel();
+  return state.address;
+}
+
+function fitCanvasToImage(canvas, sourceWidth, sourceHeight) {
+  canvas.width = sourceWidth;
+  canvas.height = sourceHeight;
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const characters = Array.from(String(text));
+  const lines = [];
+  let current = '';
+
+  for (const character of characters) {
+    const candidate = current + character;
+    if (current && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(current);
+      current = character;
+    } else {
+      current = candidate;
+    }
+  }
+
+  if (current) lines.push(current);
+  return lines.length ? lines : [''];
+}
+
+function createStampLines(takenAt) {
+  const unitName = elements.unitNameInput.value.trim();
+  const note = elements.noteInput.value.trim();
+  const lines = [];
+
+  if (unitName) lines.push({ text: unitName, strong: true });
+  lines.push({ text: `拍攝時間：${formatDateTime(takenAt)}`, strong: false });
+  lines.push({ text: `拍攝地點：${getPlaceText()}`, strong: false });
+
+  if (elements.includeCoordinatesCheckbox.checked) {
+    const accuracy = elements.includeAccuracyCheckbox.checked && state.position
+      ? `（定位精度 ${getAccuracyText()}）`
+      : '';
+    lines.push({ text: `GPS 座標：${getCoordinatesText()}${accuracy}`, strong: false });
+  }
+
+  if (note) lines.push({ text: `備註：${note}`, strong: false });
+  return lines;
+}
+
+function buildDrawableStampLines(ctx, logicalLines, maxTextWidth, baseFontSize) {
+  const strongFontSize = Math.round(baseFontSize * 1.08);
+  const drawableLines = [];
+
+  for (const line of logicalLines) {
+    const fontSize = line.strong ? strongFontSize : baseFontSize;
+    ctx.font = `${line.strong ? 800 : 650} ${fontSize}px system-ui, sans-serif`;
+    wrapText(ctx, line.text, maxTextWidth).forEach((text) => {
+      drawableLines.push({ text, strong: line.strong });
+    });
+  }
+
+  return drawableLines;
+}
+
+function drawStamp(ctx, width, height, takenAt) {
+  const paddingX = Math.max(24, Math.round(width * 0.035));
+  const paddingBottom = Math.max(22, Math.round(height * 0.03));
+  const maxTextWidth = width - paddingX * 2;
+  const maxPanelHeight = height * 0.62;
+  const minimumFontSize = Math.max(18, Math.round(width * 0.018));
+  const logicalLines = createStampLines(takenAt);
+  let baseFontSize = Math.max(24, Math.min(64, Math.round(width * 0.032)));
+  let lineHeight;
+  let drawableLines;
+  let requiredPanelHeight;
+
+  do {
+    lineHeight = Math.round(baseFontSize * 1.42);
+    drawableLines = buildDrawableStampLines(ctx, logicalLines, maxTextWidth, baseFontSize);
+    requiredPanelHeight = paddingBottom * 2 + drawableLines.length * lineHeight + Math.round(baseFontSize * 0.35);
+    if (requiredPanelHeight <= maxPanelHeight || baseFontSize <= minimumFontSize) break;
+    baseFontSize = Math.max(minimumFontSize, Math.floor(baseFontSize * 0.9));
+  } while (true);
+
+  const maximumLines = Math.max(3, Math.floor((maxPanelHeight - paddingBottom * 2) / lineHeight));
+  if (drawableLines.length > maximumLines) {
+    drawableLines = drawableLines.slice(0, maximumLines);
+    const lastLine = drawableLines[drawableLines.length - 1];
+    lastLine.text = `${lastLine.text.replace(/…$/, '')}…`;
+    requiredPanelHeight = paddingBottom * 2 + drawableLines.length * lineHeight + Math.round(baseFontSize * 0.35);
+  }
+
+  const panelHeight = Math.min(maxPanelHeight, requiredPanelHeight);
+  const panelTop = height - panelHeight;
+  const gradient = ctx.createLinearGradient(0, panelTop, 0, height);
+  gradient.addColorStop(0, 'rgba(0,0,0,0)');
+  gradient.addColorStop(0.24, 'rgba(0,0,0,0.58)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0.88)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, panelTop, width, panelHeight);
+
+  let y = height - paddingBottom - (drawableLines.length - 1) * lineHeight;
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+
+  for (const line of drawableLines) {
+    const fontSize = line.strong ? Math.round(baseFontSize * 1.08) : baseFontSize;
+    ctx.font = `${line.strong ? 800 : 650} ${fontSize}px system-ui, sans-serif`;
+    ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.09));
+    ctx.strokeStyle = 'rgba(0,0,0,0.82)';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeText(line.text, paddingX, y, maxTextWidth);
+    ctx.fillText(line.text, paddingX, y, maxTextWidth);
+    y += lineHeight;
+  }
+}
+
+function canvasToBlob(canvas) {
+  const quality = Number(elements.photoQualitySelect.value || 0.92);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('照片轉檔失敗。'));
+    }, 'image/jpeg', quality);
+  });
+}
+
+function drawVideoFrame(ctx, canvas) {
+  const video = elements.cameraPreview;
+  if (state.facingMode === 'user') {
+    ctx.save();
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  } else {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  }
+}
+
+async function captureFromVideo() {
+  if (!state.stream || !elements.cameraPreview.videoWidth) {
+    showToast('請先啟動相機。');
+    return;
+  }
+
+  if (!state.position && !elements.manualPlaceInput.value.trim()) {
+    const proceed = window.confirm('目前尚未取得 GPS 定位，也沒有填寫手動地點。仍要拍照嗎？');
+    if (!proceed) return;
+  }
+
+  const takenAt = new Date();
+  const canvas = elements.captureCanvas;
+  fitCanvasToImage(canvas, elements.cameraPreview.videoWidth, elements.cameraPreview.videoHeight);
+  const ctx = canvas.getContext('2d', { alpha: false });
+  drawVideoFrame(ctx, canvas);
+  drawStamp(ctx, canvas.width, canvas.height, takenAt);
+  await finishCapture(canvas, takenAt);
+}
+
+async function loadImageFromFile(file) {
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = objectUrl;
+
+  try {
+    await image.decode();
+    return { image, objectUrl };
+  } catch (error) {
+    URL.revokeObjectURL(objectUrl);
+    throw error;
+  }
+}
+
+async function captureFromFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('請選擇照片檔案。');
+    return;
+  }
+
+  let objectUrl = '';
+  try {
+    const loaded = await loadImageFromFile(file);
+    const image = loaded.image;
+    objectUrl = loaded.objectUrl;
+    const canvas = elements.captureCanvas;
+    fitCanvasToImage(canvas, image.naturalWidth, image.naturalHeight);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const takenAt = new Date();
+    drawStamp(ctx, canvas.width, canvas.height, takenAt);
+    await finishCapture(canvas, takenAt);
+  } catch (error) {
+    console.error(error);
+    showToast('照片讀取失敗，請重新選擇。');
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    elements.fallbackCameraInput.value = '';
+  }
+}
+
+async function finishCapture(canvas, takenAt) {
+  try {
+    const blob = await canvasToBlob(canvas);
+    if (state.capturedObjectUrl) URL.revokeObjectURL(state.capturedObjectUrl);
+    state.capturedBlob = blob;
+    state.capturedAt = takenAt;
+    state.capturedObjectUrl = URL.createObjectURL(blob);
+    elements.capturedImage.src = state.capturedObjectUrl;
+    elements.captureSummary.textContent = `${formatDateTime(takenAt)}｜${getPlaceText()}｜${Math.round(blob.size / 1024)} KB`;
+    elements.shareButton.hidden = !navigator.share;
+    showCapturedMode();
+    showToast('照片已加上時間與地點。');
+  } catch (error) {
+    console.error(error);
+    showToast(error.message || '照片處理失敗。');
+  }
+}
+
+function getPhotoFilename() {
+  const date = state.capturedAt || new Date();
+  return `定位照片_${formatFileDate(date)}.jpg`;
+}
+
+function downloadPhoto() {
+  if (!state.capturedBlob) {
+    showToast('目前沒有可下載的照片。');
+    return;
+  }
+
+  const link = document.createElement('a');
+  link.href = state.capturedObjectUrl;
+  link.download = getPhotoFilename();
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+async function sharePhoto() {
+  if (!state.capturedBlob || !navigator.share) return;
+
+  const file = new File([state.capturedBlob], getPhotoFilename(), { type: 'image/jpeg' });
+  const shareData = {
+    title: '定位拍攝照片',
+    text: `${formatDateTime(state.capturedAt || new Date())}｜${getPlaceText()}`,
+    files: [file]
+  };
+
+  try {
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+      delete shareData.files;
+    }
+    await navigator.share(shareData);
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      console.error(error);
+      showToast('分享失敗，請改用下載照片。');
+    }
+  }
+}
+
+async function startEverything() {
+  elements.startButton.disabled = true;
+  try {
+    try {
+      await startCamera();
+    } catch (error) {
+      console.error(error);
+      setStatus(elements.cameraStatus, '相機開啟失敗', 'error');
+      showToast('相機開啟失敗，可改用「手機相機」拍攝。', 4500);
+    }
+
+    try {
+      await requestLocation({ announce: false });
+    } catch (error) {
+      console.warn(error);
+    }
+  } finally {
+    elements.startButton.disabled = false;
+  }
+}
+
+async function switchCamera() {
+  state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+  try {
+    await startCamera();
+    showToast(state.facingMode === 'environment' ? '已切換為後鏡頭。' : '已切換為前鏡頭。');
+  } catch (error) {
+    console.error(error);
+    state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+    showToast('無法切換鏡頭。');
+  }
+}
+
+function bindSettings() {
+  const controls = [
+    elements.unitNameInput,
+    elements.dateFormatSelect,
+    elements.photoQualitySelect,
+    elements.manualPlaceInput,
+    elements.noteInput,
+    elements.includeCoordinatesCheckbox,
+    elements.includeAccuracyCheckbox
+  ];
+
+  controls.forEach((control) => {
+    control.addEventListener('input', () => {
+      saveSettings();
+      updateLocationPanel();
+    });
+    control.addEventListener('change', () => {
+      saveSettings();
+      updateLocationPanel();
+    });
+  });
+
+  elements.reverseGeocodeCheckbox.addEventListener('change', async () => {
+    saveSettings();
+    if (elements.reverseGeocodeCheckbox.checked && state.position) {
+      try {
+        await reverseGeocode(state.position, true);
+        showToast(state.address ? '地址查詢完成。' : '未取得可顯示的地址。');
+      } catch (error) {
+        console.error(error);
+        showToast('地址查詢失敗，照片仍會顯示 GPS 座標。');
+        setStatus(elements.locationStatus, `已定位 ${getAccuracyText()}`, 'success');
+      }
+    } else if (!elements.reverseGeocodeCheckbox.checked) {
+      state.address = '';
+      state.addressCoordinates = null;
+      updateLocationPanel();
+    }
+  });
+}
+
+function registerInstallPrompt() {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    state.deferredInstallPrompt = event;
+    elements.installButton.hidden = false;
+  });
+
+  elements.installButton.addEventListener('click', async () => {
+    if (!state.deferredInstallPrompt) {
+      showToast('請使用瀏覽器選單的「加入主畫面」安裝。');
+      return;
+    }
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+    elements.installButton.hidden = true;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    elements.installButton.hidden = true;
+    showToast('APP 已安裝。');
+  });
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+        console.warn('Service Worker 註冊失敗：', error);
+      });
+    });
+  }
+}
+
+function initialize() {
+  loadSettings();
+  bindSettings();
+  registerInstallPrompt();
+  // 單檔版不註冊 Service Worker。
+
+  elements.appVersion.textContent = `v${APP_VERSION}`;
+  elements.securityNotice.hidden = window.isSecureContext;
+  updateLocationPanel();
+  window.setInterval(updateLiveStamp, 1000);
+
+  elements.startButton.addEventListener('click', startEverything);
+  elements.captureButton.addEventListener('click', captureFromVideo);
+  elements.switchCameraButton.addEventListener('click', switchCamera);
+  elements.refreshLocationButton.addEventListener('click', () => requestLocation({ forceAddress: true }).catch(() => {}));
+  elements.fallbackCameraButton.addEventListener('click', () => elements.fallbackCameraInput.click());
+  elements.fallbackCameraInput.addEventListener('change', () => captureFromFile(elements.fallbackCameraInput.files?.[0]));
+  elements.downloadButton.addEventListener('click', downloadPhoto);
+  elements.shareButton.addEventListener('click', sharePhoto);
+  elements.retakeButton.addEventListener('click', () => {
+    if (state.stream) {
+      showPreviewMode();
+    } else {
+      startCamera().catch((error) => {
+        console.error(error);
+        showToast('請重新啟動相機，或使用手機相機。');
+      });
+    }
+  });
+
+  window.addEventListener('online', () => showToast('網路已恢復。'));
+  window.addEventListener('offline', () => showToast('目前離線；拍照與 GPS 仍可使用，地址查詢暫停。'));
+  window.addEventListener('pagehide', () => {
+    stopCamera();
+    if (state.watchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(state.watchId);
+      state.watchId = null;
+    }
+  });
+}
+
+initialize();
+
+  </script>
+</body>
+</html>
